@@ -11,6 +11,8 @@
 
 - Fixed: Apply `--re` and `--exclude-re` name filters to struct-field deletion mutants.
 
+- Changed: A function returning a tuple whose element replacements multiply to more than 64 combinations now gets one mutant per replacement of each element, with the other elements held at their first replacement, instead of the full cartesian product. The product grows exponentially with the number of elements: a function returning `((f64, f64), (f64, f64), (f64, f64), (f64, f64), (f64, f64))` had 59049 mutants and now has 41, and a few more elements made `cargo mutants --list` run out of memory. Tuples with at most 64 combinations are unchanged.
+
 - Fixed: Shorter temporary directory names on Windows, to reduce the risk of running into the 260-character path limit.
 
 - Fixed: Support for Illumos, by updating to `fs4`.
