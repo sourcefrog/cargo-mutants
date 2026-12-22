@@ -57,7 +57,7 @@ More mutation genres and patterns will be added in future releases.
 | `&[T]`, `&mut [T]`| Leaked empty and one-element vecs                          |
 | `&T`              | `&...` (all replacements for T)                            |
 | `HttpResponse`    | `HttpResponse::Ok().finish`                                |
-| `(A, B, ...)`     | `(a, b, ...)` for the product of all replacements of A, B, ... |
+| `(A, B, ...)`     | `(a, b, ...)` for the product of all replacements of A, B, ...; above 64 combinations, each element's replacements in turn with the other elements at their first replacement |
 | `impl Iterator`   | Empty and one-element iterators of the inner type           |
 | (any other)       | `Default::default()`                                       |
 

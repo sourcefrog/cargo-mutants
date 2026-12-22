@@ -225,15 +225,11 @@ fn type_replacements(type_: &Type, error_exprs: &[Expr]) -> impl Iterator<Item =
             }
         },
         Type::Tuple(TypeTuple { elems, .. }) => {
-            // Generate the cartesian product of replacements of every type within the tuple.
-            elems
+            let elem_reps = elems
                 .iter()
                 .map(|elem| type_replacements(elem, error_exprs).collect_vec())
-                .multi_cartesian_product()
-                .map(|reps| {
-                    quote! { ( #( #reps ),* ) }
-                })
-                .collect_vec()
+                .collect_vec();
+            tuple_replacements(&elem_reps)
         }
         // -> impl Iterator<Item = T>
         Type::ImplTrait(impl_trait) => {
@@ -374,6 +370,42 @@ fn maybe_collection_or_container(path: &Path) -> Option<(&Ident, &Type)> {
         }
     }
     None
+}
+
+/// The largest number of replacements generated from the cartesian product of a tuple's elements.
+const MAX_TUPLE_PRODUCT: usize = 64;
+
+/// Generate replacements for a tuple from the replacements of each of its elements.
+///
+/// Small tuples get the cartesian product of the element replacements. The product grows
+/// exponentially with the number of elements (a 14-element `f64` tuple has 3^14 of them),
+/// so above [`MAX_TUPLE_PRODUCT`] each element is varied in turn while the others hold
+/// their first replacement, which still tries every replacement of every element.
+fn tuple_replacements(elem_reps: &[Vec<TokenStream>]) -> Vec<TokenStream> {
+    if elem_reps.iter().any(Vec::is_empty) {
+        return Vec::new();
+    }
+    let product = elem_reps
+        .iter()
+        .try_fold(1usize, |acc, reps| acc.checked_mul(reps.len()));
+    if product.is_some_and(|n| n <= MAX_TUPLE_PRODUCT) {
+        return elem_reps
+            .iter()
+            .cloned()
+            .multi_cartesian_product()
+            .map(|reps| quote! { ( #( #reps ),* ) })
+            .collect_vec();
+    }
+    let base = elem_reps.iter().map(|reps| &reps[0]).collect_vec();
+    let mut result = vec![quote! { ( #( #base ),* ) }];
+    for (i, reps) in elem_reps.iter().enumerate() {
+        for rep in &reps[1..] {
+            let mut varied = base.clone();
+            varied[i] = rep;
+            result.push(quote! { ( #( #varied ),* ) });
+        }
+    }
+    result
 }
 
 fn path_is_float(path: &Path) -> bool {
@@ -818,6 +850,36 @@ mod test {
                 r#"(false, Some("xyzzy".into()))"#,
             ],
         );
+    }
+
+    #[test]
+    fn tuple_over_max_product_varies_one_element_at_a_time() {
+        check_replacements(
+            &parse_quote! { -> (bool, bool, bool, bool, bool, bool, bool) },
+            &[],
+            &[
+                "(true, true, true, true, true, true, true)",
+                "(false, true, true, true, true, true, true)",
+                "(true, false, true, true, true, true, true)",
+                "(true, true, false, true, true, true, true)",
+                "(true, true, true, false, true, true, true)",
+                "(true, true, true, true, false, true, true)",
+                "(true, true, true, true, true, false, true)",
+                "(true, true, true, true, true, true, false)",
+            ],
+        );
+    }
+
+    #[test]
+    fn nested_tuple_replacements_grow_linearly() {
+        let replacements = return_type_replacements(
+            &parse_quote! {
+                -> ((f64, f64), (f64, f64), (f64, f64), (f64, f64), (f64, f64), (f64, f64), (f64, f64))
+            },
+            &[],
+        );
+        // Each (f64, f64) has 3 * 3 = 9 replacements; the full product would be 9^7.
+        assert_eq!(replacements.len(), 1 + 7 * 8);
     }
 
     #[test]

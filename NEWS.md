@@ -3,11 +3,16 @@
 ## Unreleased
 
 - New: `--in-git-diff REVISION` runs `git diff` and tests only mutants in code changed since that revision ([#245](https://github.com/sourcefrog/cargo-mutants/issues/245)). Revisions starting with `-` are rejected rather than treated as Git options.
+- New: `--target-dir` sets the Cargo target directory for check, build, and test commands ([#407](https://github.com/sourcefrog/cargo-mutants/issues/407)).
 - New: `#[mutants::exclude_re("pattern")]` attribute to exclude specific mutations by regex, without disabling all mutations on the function. The attribute can be placed on functions, `impl` blocks, `trait` blocks, modules, files, and on expressions that can carry an attribute (such as `match`, struct literals, call expressions, method calls, and unary expressions). Multiple patterns can be applied. Also supported within `cfg_attr`. Requires the [mutants](https://crates.io/crates/mutants) crate version `0.0.5` or later.
 
 - Fixed: `#[mutants::skip]` (and `#[cfg_attr(..., mutants::skip)]`) is now honoured when placed on `const` and `static` items, including associated constants in `impl` and `trait` blocks. Previously the attribute was silently ignored on these items and operator mutants inside the initializer expression were still generated ([#508](https://github.com/sourcefrog/cargo-mutants/issues/508)).
+- New: Build a cargo-mutants Docker image (`ghcr.io/sourcefrog/cargo-mutants`).
+- Docs: Add GitLab CI/CD section, which uses the new cargo-mutants Docker image.
 
 - Fixed: Apply `--re` and `--exclude-re` name filters to struct-field deletion mutants.
+
+- Changed: A function returning a tuple whose element replacements multiply to more than 64 combinations now gets one mutant per replacement of each element, with the other elements held at their first replacement, instead of the full cartesian product. The product grows exponentially with the number of elements: a function returning `((f64, f64), (f64, f64), (f64, f64), (f64, f64), (f64, f64))` had 59049 mutants and now has 41, and a few more elements made `cargo mutants --list` run out of memory. Tuples with at most 64 combinations are unchanged.
 
 - Fixed: Shorter temporary directory names on Windows, to reduce the risk of running into the 260-character path limit.
 
