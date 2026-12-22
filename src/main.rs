@@ -8,7 +8,8 @@
 #![allow(
     clippy::module_name_repetitions,
     clippy::needless_raw_string_hashes,
-    clippy::too_many_lines
+    clippy::too_many_lines,
+    clippy::large_unopt_stack_frames, // apparently noisy from clippy
 )]
 
 mod annotation;
