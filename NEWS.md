@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- New: `--in-git-diff REVISION` runs `git diff` and tests only mutants in code changed since that revision ([#245](https://github.com/sourcefrog/cargo-mutants/issues/245)). Revisions starting with `-` are rejected rather than treated as Git options.
 - New: `--target-dir` sets the Cargo target directory for check, build, and test commands ([#407](https://github.com/sourcefrog/cargo-mutants/issues/407)).
 - New: `#[mutants::exclude_re("pattern")]` attribute to exclude specific mutations by regex, without disabling all mutations on the function. The attribute can be placed on functions, `impl` blocks, `trait` blocks, modules, files, and on expressions that can carry an attribute (such as `match`, struct literals, call expressions, method calls, and unary expressions). Multiple patterns can be applied. Also supported within `cfg_attr`. Requires the [mutants](https://crates.io/crates/mutants) crate version `0.0.5` or later.
 
